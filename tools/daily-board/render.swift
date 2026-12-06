@@ -1,5 +1,6 @@
-// 予定と課題の JSON から、EZ Sign（4.2 インチ、400×300、黒・白・黄・赤）用の PNG を作る。
-// 公式アプリで書き込む前提なので、最初から 4 色だけで描き、文字はアンチエイリアスしない。
+// 予定と課題の JSON から、EZ Sign（4.2 インチ、4:3、黒・白・黄・赤）に書き込む画像を作る。
+// 書き込みは公式アプリが行い、縮小と減色もアプリに任せる。ここでは 4:3 の高解像度で、
+// 文字をなめらかに描いた普通の PNG を出す（レイアウトは 400×300 の座標で組み、scale 倍で描く）。
 //
 // 使い方: swift tools/daily-board/render.swift 入力.json 出力.png
 // 入力の形は tools/daily-board/README.md を参照。Mac 専用（CoreText / ImageIO を使う）。
@@ -12,6 +13,8 @@ import UniformTypeIdentifiers
 
 let width = 400
 let height = 300
+/// 出力は 400×300 の scale 倍（1600×1200）
+let scale = 4
 
 struct Board: Decodable {
     struct Item: Decodable {
@@ -44,14 +47,10 @@ guard args.count == 3 else {
 let board = try JSONDecoder().decode(Board.self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
 
 let space = CGColorSpaceCreateDeviceRGB()
-let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-ctx.setShouldAntialias(false)
-ctx.setAllowsAntialiasing(false)
-ctx.setShouldSmoothFonts(false)
-ctx.setAllowsFontSmoothing(false)
-ctx.setShouldSubpixelPositionFonts(false)
-ctx.setShouldSubpixelQuantizeFonts(false)
+let ctx = CGContext(data: nil, width: width * scale, height: height * scale, bitsPerComponent: 8,
+                    bytesPerRow: width * scale * 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
 ctx.setFillColor(Ink.white)
 ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
@@ -71,7 +70,7 @@ func draw(_ text: String, x: CGFloat, top: CGFloat, size: CGFloat, bold: Bool = 
     }
     var ascent: CGFloat = 0
     let w = CGFloat(CTLineGetTypographicBounds(line, &ascent, nil, nil))
-    ctx.textPosition = CGPoint(x: x.rounded(), y: (CGFloat(height) - top - ascent).rounded())
+    ctx.textPosition = CGPoint(x: x, y: CGFloat(height) - top - ascent)
     CTLineDraw(line, ctx)
     return w
 }
@@ -130,19 +129,6 @@ outer: for section in board.sections {
         y += rowHeight
     }
     y += 4
-}
-
-// 4 色に寄せる（念のため。アンチエイリアスなしでも中間色が出たら一番近い色にする）
-let palette: [(UInt8, UInt8, UInt8)] = [(0, 0, 0), (255, 255, 255), (255, 255, 0), (255, 0, 0)]
-let ptr = ctx.data!.assumingMemoryBound(to: UInt8.self)
-for i in 0..<(width * height) {
-    let r = Int(ptr[i * 4]), g = Int(ptr[i * 4 + 1]), b = Int(ptr[i * 4 + 2])
-    let best = palette.min { a, c in
-        let da = (r - Int(a.0)) * (r - Int(a.0)) + (g - Int(a.1)) * (g - Int(a.1)) + (b - Int(a.2)) * (b - Int(a.2))
-        let dc = (r - Int(c.0)) * (r - Int(c.0)) + (g - Int(c.1)) * (g - Int(c.1)) + (b - Int(c.2)) * (b - Int(c.2))
-        return da < dc
-    }!
-    ptr[i * 4] = best.0; ptr[i * 4 + 1] = best.1; ptr[i * 4 + 2] = best.2; ptr[i * 4 + 3] = 255
 }
 
 let out = URL(fileURLWithPath: args[2])
