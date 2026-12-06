@@ -91,7 +91,7 @@ if let note = board.note {
 }
 
 // 本文
-let rowHeight: CGFloat = 18
+let rowHeight: CGFloat = 17
 let titleHeight: CGFloat = 20
 let timeWidth: CGFloat = 80
 var y = headerHeight + 4
