@@ -6,3 +6,4 @@ xcuserdata/
 *.xcuserstate
 build/
 tools/daily-board/out/
+tools/daily-board/goals.txt

@@ -121,11 +121,14 @@ outer: for section in board.sections {
         } else if colorName == "red" {
             ink = Ink.red
         }
+        // time がない項目（目標など）は左から全幅で書く
+        var textX: CGFloat = 10
         if let time = item.time {
             draw(time, x: 10, top: y + 2, size: 14, bold: true, color: ink, maxWidth: timeWidth - 6)
+            textX += timeWidth
         }
-        draw(item.text, x: 10 + timeWidth, top: y + 2, size: 14, bold: colorName == "red", color: ink,
-             maxWidth: CGFloat(width) - 16 - timeWidth)
+        draw(item.text, x: textX, top: y + 2, size: 14, bold: colorName == "red", color: ink,
+             maxWidth: CGFloat(width) - 6 - textX)
         y += rowHeight
     }
     y += 4
