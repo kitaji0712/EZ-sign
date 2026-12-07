@@ -77,13 +77,20 @@ class Canvas:
     def fill(self, x, y, w, h, color):
         self.draw.rectangle([x * SCALE, y * SCALE, (x + w) * SCALE - 1, (y + h) * SCALE - 1], fill=color)
 
-    def text(self, text, x, top, size, bold=False, color=BLACK, max_width=None):
-        """上端 top に描く。max_width を超えたら末尾を「…」にして切る。"""
+    def text(self, text, x, top, h, size, bold=False, color=BLACK, max_width=None):
+        """高さ h の枠（上端 top）の上下中央に描く。max_width を超えたら末尾を「…」にして切る。
+
+        フォントごとに上下の余白が違う（Noto はヒラギノより大きい）ので、ascender ではなく
+        「国あAg」の実際の字の高さで中央をそろえる。
+        """
         if max_width is not None and self.width(text, size, bold) > max_width:
             while text and self.width(text + "…", size, bold) > max_width:
                 text = text[:-1]
             text += "…"
-        self.draw.text((x * SCALE, top * SCALE), text, font=self.font(size, bold), fill=color, anchor="la")
+        font = self.font(size, bold)
+        _, t, _, b = font.getbbox("国あAg", anchor="ls")
+        baseline = (top + h / 2) * SCALE - (t + b) / 2
+        self.draw.text((x * SCALE, baseline), text, font=font, fill=color, anchor="ls")
 
 
 def render(board, out, font_override=None):
@@ -92,10 +99,10 @@ def render(board, out, font_override=None):
     # 見出し（黒地に白文字）
     header_h = 30
     c.fill(0, 0, W, header_h, BLACK)
-    c.text(board["header"], 8, 4, 20, bold=True, color=WHITE, max_width=270)
+    c.text(board["header"], 8, 0, header_h, 20, bold=True, color=WHITE, max_width=270)
     if board.get("note"):
         note = board["note"]
-        c.text(note, W - 8 - c.width(note, 13, True), 8, 13, bold=True, color=WHITE)
+        c.text(note, W - 8 - c.width(note, 13, True), 0, header_h, 13, bold=True, color=WHITE)
 
     row_h, title_h, time_w = 17, 20, 80
     y = header_h + 4
@@ -104,17 +111,17 @@ def render(board, out, font_override=None):
     for section in board["sections"]:
         if done or y + title_h + row_h > bottom:
             break
-        c.text(section["title"], 6, y + 1, 14, bold=True)
+        c.text(section["title"], 6, y, title_h - 2, 14, bold=True)
         c.fill(6, y + title_h - 2, W - 12, 2, BLACK)
         y += title_h + 2
         items = section.get("items", [])
         if not items:
-            c.text("なし", 12, y + 1, 14)
+            c.text("なし", 12, y, row_h - 1, 14)
             y += row_h
         for i, item in enumerate(items):
             left = len(items) - i
             if left > 1 and y + row_h * 2 > bottom:
-                c.text(f"ほか {left} 件", 10 + time_w, y + 1, 14, bold=True)
+                c.text(f"ほか {left} 件", 10 + time_w, y, row_h - 1, 14, bold=True)
                 done = True
                 break
             if y + row_h > bottom:
@@ -129,9 +136,9 @@ def render(board, out, font_override=None):
                 ink = RED
             x = 10
             if item.get("time"):
-                c.text(item["time"], 10, y + 1, 14, bold=True, color=ink, max_width=time_w - 6)
+                c.text(item["time"], 10, y, row_h - 1, 14, bold=True, color=ink, max_width=time_w - 6)
                 x += time_w
-            c.text(item["text"], x, y + 1, 14, bold=color_name == "red", color=ink, max_width=W - 6 - x)
+            c.text(item["text"], x, y, row_h - 1, 14, bold=color_name == "red", color=ink, max_width=W - 6 - x)
             y += row_h
         y += 4
 
