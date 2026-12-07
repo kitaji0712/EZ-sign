@@ -17,7 +17,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 400, 300
-SCALE = 2  # 出力は 800×600
+SCALE = 5  # 出力は 2000×1500。メールで送っても公式アプリで縮めても荒れないよう大きめにする
 
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
@@ -131,8 +131,8 @@ def render(board, out, font_override=None):
             y += row_h
         y += 4
 
-    # メールに付けやすいよう、32 色のパレット PNG にして小さくする（見た目はほぼ変わらない）
-    c.img.quantize(colors=32, method=Image.Quantize.MEDIANCUT).save(out, optimize=True)
+    # 減色はしない（文字のふちが荒れる）。フルカラーの PNG のまま出す
+    c.img.save(out, optimize=True)
     print(f"書き出しました: {out}")
 
 
