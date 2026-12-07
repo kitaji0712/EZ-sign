@@ -63,7 +63,7 @@
 - `render.py`（Python + Pillow）。2000×1500（パネルと同じ 4:3）で、日本語フォント（Linux では Noto Sans CJK、Mac ではヒラギノ）でなめらかに描き、フルカラーの PNG で出す。減色すると文字のふちが荒れるのでしない。パネルの画素数への縮小と 4 色への変換は公式アプリに任せる
 - レイアウトは 400×300 の座標で組み、5 倍で描いている（`SCALE`）
 - 使う色は黒・白・黄・赤だけ。見出しは黒地に白。黄色の字は白地で読めないので、黄色は行の背景に使う
-- 準備: `pip install pillow`。Linux で日本語フォントがなければ `apt-get install -y fonts-noto-cjk`
+- 準備: `pip install pillow` と、Linux では `apt-get install -y fonts-noto-cjk`。Noto Sans CJK / Noto Sans JP / IPAex ゴシックのどれもないときは、荒い代わりのフォントで描かずに止まる（2026-12-07、クラウドでビットマップ風のフォントが使われて画質が悪かったため）
 
 ## 目標・やること
 

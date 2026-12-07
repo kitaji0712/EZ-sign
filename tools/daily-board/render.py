@@ -6,7 +6,7 @@
 
 使い方: python3 tools/daily-board/render.py 入力.json 出力.png [--font フォントのパス]
 必要なもの: Pillow（pip install pillow）と日本語フォント（Noto Sans CJK など。なければ
-apt-get install fonts-noto-cjk）。入力の形は tools/daily-board/README.md を参照。
+apt-get install fonts-noto-cjk）。代わりのフォントでは描かない（荒くなるので止まる）。入力の形は tools/daily-board/README.md を参照。
 """
 
 import argparse
@@ -24,16 +24,23 @@ WHITE = (255, 255, 255)
 YELLOW = (255, 255, 0)
 RED = (255, 0, 0)
 
-# 太字・普通の順に探す。(パス, ttc の中の番号)
+# 太字・普通それぞれ、上から順に探す。(glob のパス, ttc の中の番号)。
+# どれもなければ止める。ビットマップ風の代わりのフォントで描くと、メールで見て荒く見えるため。
 FONT_CANDIDATES = {
     "bold": [
-        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 0),
+        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 0),  # 0 番が日本語
         ("/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc", 0),
+        ("/usr/share/fonts/**/NotoSansJP-Bold.*", 0),
+        ("/usr/share/fonts/**/NotoSansJP*.ttf", 0),
+        ("/usr/share/fonts/**/ipaexg.ttf", 0),
         ("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", 0),
     ],
     "regular": [
         ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 0),
         ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 0),
+        ("/usr/share/fonts/**/NotoSansJP-Regular.*", 0),
+        ("/usr/share/fonts/**/NotoSansJP*.ttf", 0),
+        ("/usr/share/fonts/**/ipaexg.ttf", 0),
         ("/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc", 0),
     ],
 }
@@ -42,15 +49,12 @@ FONT_CANDIDATES = {
 def find_font(kind, override):
     if override:
         return override, 0
-    for path, index in FONT_CANDIDATES[kind]:
-        if glob.glob(path):
-            return path, index
-    # 名前に CJK / JP が入っているものを広く探す
-    for path in sorted(glob.glob("/usr/share/fonts/**/*", recursive=True)):
-        name = path.lower()
-        if ("cjk" in name or "jp" in name) and name.endswith((".ttc", ".otf", ".ttf")):
-            return path, 0
-    sys.exit("日本語フォントが見つかりません。apt-get install -y fonts-noto-cjk を実行するか --font で指定してください")
+    for pattern, index in FONT_CANDIDATES[kind]:
+        hits = sorted(glob.glob(pattern, recursive=True))
+        if hits:
+            return hits[0], index
+    sys.exit("きれいな日本語フォント（Noto Sans CJK / Noto Sans JP / IPAex ゴシック）が見つかりません。"
+             "apt-get install -y fonts-noto-cjk を実行するか、--font で指定してください")
 
 
 class Canvas:
